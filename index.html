@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>저온 창고 전환 분석기</title>
+<meta name="claude:search" content="수도권 저온 물류센터를 상온으로 바꿀지 판단하는 상업용 부동산 분석 사이트. 왼쪽에서 조건을 바꾸면 창고 단면 그림과 수입 그래프의 손익분기 기둥이 함께 움직인다. 권역별 비교, 손익분기 계산기, CVP 민감도, 부분 전환, 연기옵션, 저온 창고 112곳, 원창동 모의 티저와 재무제표 검토가 있다. 파란색과 주황색의 물류 부동산 포트폴리오, cold storage conversion calculator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 저온 = 파랑, 상온 = 주황. 이 두 색은 다른 뜻으로 쓰지 않는다. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1624);--ink:light-dark(#0d1b2e,#eaf2fb);--mute:light-dark(#4b5b70,#a5b6ca);--line:light-dark(#ccd8e6,#2b3c53);--cold:light-dark(#1763c6,#4a94ee);--dry:light-dark(#d9621e,#dd6b2a);--dryt:light-dark(#a8440c,#ffa36b);--ice:light-dark(#d9ecff,#13263e);--deep:#0b3f86}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,.fig{font-family:"Do Hyeon","IBM Plex Sans KR",sans-serif;font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,4.2vw,46px)}h3{font-size:22px}p{margin:0;max-width:66ch}
+.band{padding:clamp(48px,7vw,92px) max(16px,calc((100vw - 1200px)/2),4vw)}
+.lead{color:var(--mute);margin-top:14px}.note{font-size:14px;color:var(--mute)}
+a{color:inherit;text-underline-offset:3px}
+button,select,input[type=number]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--cold);cursor:pointer}
+:focus-visible{outline:3px solid var(--dry);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--deep);color:#fff}
+nav{display:flex;align-items:center;gap:18px;padding:0 max(16px,calc((100vw - 1400px)/2));min-height:44px;overflow-x:auto;white-space:nowrap}
+nav b{font:400 20px "Do Hyeon",sans-serif;margin-right:auto;flex:none}nav a{flex:none;text-decoration:none;padding:12px 0}nav a:hover{text-decoration:underline}
+#model{display:grid;grid-template-columns:clamp(256px,27vw,340px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;max-width:1400px;margin:auto;min-height:min(calc(100vh - 44px),880px)}
+.panel{grid-row:1/3;background:var(--bg);color:var(--ink);padding:10px 16px 12px;container-type:inline-size}
+.view{display:flex;flex-direction:column;padding:8px 20px 0}
+.vh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 20px}
+h1{font-size:clamp(19px,1.9vw,25px);color:#d7e7fb}
+#verdict{font:400 clamp(28px,3vw,42px)/1.15 "Do Hyeon",sans-serif}
+#why{font-size:15px;color:#d7e7fb;min-height:1.6em;max-width:none}
+#scene{display:block;width:100%;flex:1 1 0;min-height:350px;cursor:ew-resize;touch-action:pan-y;user-select:none}
+#out{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 18px;padding:8px 20px 16px}#out .fig{font-size:clamp(20px,2vw,28px)}#out .note{display:block;color:#d7e7fb;font-size:13px;line-height:1.35}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 92px;align-items:center;padding:1px 0}.f label{font-size:15px;font-weight:500;line-height:1.25}.f label small{font-weight:400;font-size:13px;color:var(--mute);margin-left:5px;white-space:nowrap}
+.f input[type=number]::-webkit-inner-spin-button{appearance:none;margin:0}.f input[type=number]{appearance:textfield;min-height:30px;padding:0 6px;width:100%;text-align:right;font-variant-numeric:tabular-nums}.f input[type=range]{grid-column:1/-1;height:20px}@container(min-width:290px){.f{grid-template-columns:78px minmax(0,1fr) 84px;gap:0 10px;padding:4px 0}.f input[type=range]{grid-column:2;grid-row:1;height:30px}.f input[type=number]{grid-column:3;grid-row:1}.f label small{display:block;margin:0;line-height:1.1}}.f.d input[type=range]{accent-color:var(--dry)}
+.g{font:400 17px/1.2 "Do Hyeon",sans-serif;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}.g::before{content:"";display:inline-block;width:16px;height:4px;border-radius:2px;margin-right:7px;vertical-align:middle;background:var(--cold)}.g.d::before{background:var(--dry)}
+.occ label{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}.occ output{font:400 30px/1 "Do Hyeon",sans-serif}.occ input{height:30px!important}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:32px;padding:0 9px;font-size:14px}#rq{flex-wrap:nowrap}#rq button{flex:1 1 0;padding:0 2px;font-size:13px}
+#pick{font-size:13px;color:var(--mute);line-height:1.4}#pick:empty{display:none}
+@media(pointer:coarse){.f input[type=range],.occ input{height:36px!important}.f input[type=number]{min-height:40px}.chips button{min-height:42px}}
+@media(max-width:619px){#model{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.view{position:sticky;top:0;z-index:2;background:var(--deep);padding:6px 10px 0;order:0}.panel{grid-row:auto;order:1}#out{grid-template-columns:repeat(2,minmax(0,1fr));order:2;padding:14px 16px 18px}h1{display:none}#why{font-size:14px;line-height:1.4;min-height:2.8em}#model{min-height:0}#why span{display:none}#scene{flex:none;height:min(300px,42vh);min-height:0}nav{gap:18px}nav b{margin-right:8px}}
+</style>
+<header class="hero">
+<nav aria-label="주요 메뉴"><b>저온 창고 전환 분석기</b><a href="#market">시장</a><a href="#regions">권역</a><a href="#sens-h">민감도</a><a href="#partial">부분 전환</a><a href="#wait">기다릴 가치</a><a href="#assets">창고</a><a href="#teaser">티저</a><a href="#method">방법론</a></nav>
+<section id="model" aria-label="전환 손익 계산기">
+<div class="view">
+<div class="vh"><div id="verdict" aria-live="polite"></div><h1>기본 가정에서는 43%를 못 채우면 상온 전환 검토</h1></div>
+<p id="why"></p>
+<svg id="scene" role="img" aria-label="위는 저온 창고 단면, 아래는 같은 가로축을 쓰는 수입 그래프. 손익분기 기둥이 둘을 함께 지난다."></svg>
+</div>
+<div class="panel">
+<div class="occ"><label for="occ"><span>이 창고의 저온 임대율</span><output id="occv" for="occ">30%</output></label><input id="occ" type="range" min="0" max="100" value="30"></div>
+<div class="chips" id="rq" role="group" aria-label="권역 평균 임대율 넣기"></div>
+<div id="fields"></div><p id="pick"></p>
+<div class="chips" id="pre" style="border-top:1px solid var(--line);margin-top:8px;padding-top:10px" role="group" aria-label="가정 불러오기"></div>
+</div>
+<div id="out"></div>
+</section>
+</header>
+<main>
+
+<style>
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 48px;margin-top:40px}
+.nums>div{border-top:3px solid var(--ink);padding-top:14px}.nums .fig{font-size:clamp(42px,6vw,72px)}
+@media(max-width:720px){.nums{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="market">
+<h2>저온 창고 공실률은 상온의 3.7배다</h2>
+<p class="lead">신선식품 물류를 겨냥한 저온 창고가 한꺼번에 공급됐지만 수요가 따라오지 못했습니다. 이미 여러 곳이 상온으로 바뀌었고, 남은 문제는 다음 차례가 어디냐는 것입니다.</p>
+<div class="nums">
+<div><div class="fig">33.5%</div><p>수도권 저온 공실률. 1년 새 7.8%p 내려왔습니다.</p></div>
+<div><div class="fig">9.1%</div><p>수도권 상온 공실률. 같은 기간 1.5%p 내려왔습니다.</p></div>
+<div><div class="fig">10.1만 평</div><p>상온 전환이 끝나 저온 재고에서 빠진 면적입니다.</p></div>
+</div>
+<p class="note" style="margin-top:26px">2026년 3분기, <a href="https://www.klnews.co.kr/news/articleView.html?idxno=324114">젠스타메이트 집계(물류신문)</a>. 아래 계산에는 권역별 수치가 함께 있는 알스퀘어 2026년 상반기 자료를 써서 공실률이 조금 다릅니다.</p>
+</section>
+
+<style>
+#regions{background:var(--ice)}
+.seg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:30px 0 26px}.seg span{font-weight:500;margin-right:6px}.seg button{min-width:52px}
+.reg{display:grid;grid-template-columns:88px minmax(0,1fr) 250px;gap:6px 24px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+.reg h3{margin:0}.track{position:relative;height:34px;background:var(--bg);border-radius:4px}
+.track i{position:absolute;inset:0 auto 0 0;background:var(--cold);border-radius:0 4px 4px 0}
+.track u{position:absolute;top:-8px;bottom:-8px;width:3px;margin-left:-1px;background:var(--dry)}
+.track b{position:absolute;top:4px;left:10px;color:light-dark(#fff,#06101d);font-weight:700}
+.reg strong{display:block;font-size:18px}.reg .note{display:block}
+.sw{color:var(--dryt)}
+@media(max-width:720px){.reg{grid-template-columns:72px minmax(0,1fr)}.reg>div:last-child{grid-column:2}}
+</style>
+<section class="band" id="regions">
+<h2>서부권은 렌트프리 3.2개월이면 답이 바뀐다</h2>
+<p class="lead">파란 막대는 권역 평균 저온 임대율, 주황 선은 손익분기입니다. 막대가 선에 못 미치면 전환 검토 대상입니다. 안전한계율은 임대율이 지금보다 몇 % 줄어도 저온 유지가 나은지를 뜻합니다. 저온에만 렌트프리가 붙는다고 보고 개월 수를 바꿔보세요.</p>
+<div class="seg" role="group" aria-label="저온 렌트프리 개월 수"><span>저온 렌트프리(연)</span><div id="free" style="display:contents"></div></div>
+<div id="rows"></div>
+<p class="note" style="margin-top:20px">권역별 임대료와 상온 공실률은 공개 자료를 찾지 못해 수도권 평균을 넣었습니다. 방향을 보는 용도입니다. 서북권 수치는 김포 물류센터 한 곳의 대규모 임차인 이탈이 크게 작용했습니다.</p>
+</section>
+
+<style>
+.t{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.t th,.t td{text-align:right;padding:9px 8px;border-top:1px solid var(--line)}.t th:first-child,.t td:first-child{text-align:left}
+summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:500}
+.s{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr) 150px;gap:4px 24px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.dv{position:relative;height:26px}.dv::before{content:"";position:absolute;left:35%;top:-6px;bottom:-6px;width:2px;background:var(--mute)}.dv i{position:absolute;top:0;bottom:0;background:var(--ink);border-radius:3px}
+@media(max-width:860px){.s{grid-template-columns:minmax(0,1fr) auto}.s .dv{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="band" id="sens-h">
+<h2>먼저 물어봐야 할 것은 렌트프리다</h2>
+<p class="lead">기본 가정에서 하나씩만 바꿨을 때 손익분기 임대율의 움직임입니다. 오른쪽으로 갈수록 전환이 유리해집니다. 바꾼 폭은 항목마다 다릅니다.</p>
+<div id="sens" style="margin-top:28px"></div>
+<h3 style="font-size:30px;margin-top:64px">판정이 뒤집히는 값</h3>
+<p class="lead">첫 화면에 넣은 조건에서 하나만 움직일 때, 판정이 바뀌기까지 남은 여유입니다. <span id="fnow"></span></p>
+<table class="t" style="margin-top:20px"><thead><tr><th>조건</th><th>지금</th><th>뒤집히는 값</th><th>여유</th></tr></thead><tbody id="flip"></tbody></table>
+<details style="margin-top:20px"><summary>임대율별 수입을 표로 보기</summary><table class="t"><thead><tr><th>저온 임대율</th><th>저온 유지</th><th>상온 전환</th><th>차이</th></tr></thead><tbody id="tb"></tbody></table><p class="note">원/평/월</p></details>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:32px 60px;margin-top:34px}
+.k label{display:flex;justify-content:space-between;font-weight:500;margin-top:10px}.k output{font-weight:700}
+.big{font:400 clamp(28px,3.4vw,42px)/1.12 "Do Hyeon",sans-serif;margin-top:16px}
+#partial{background:var(--ice)}
+.strip{display:flex;height:64px;border-radius:4px;overflow:hidden;gap:2px;margin-top:6px}.strip i{display:block}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin-top:8px}.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+#pch{display:block;width:100%;height:250px;margin-top:18px}
+.rel td:last-child{font-weight:500;white-space:nowrap}.rel tr:last-child td{border-top:2px solid var(--ink);font-weight:700}
+.val{padding:12px 0;border-top:1px solid var(--line)}.val div{display:flex;justify-content:space-between;gap:12px}.val i{display:block;height:24px;border-radius:0 4px 4px 0;margin-top:6px;background:var(--mute)}.val.on i{background:var(--dry)}.val.on b{color:var(--dryt)}
+.tree{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin-top:22px}.tree div{background:var(--ice);padding:14px 16px}.tree b{font:400 22px/1.2 "Do Hyeon",sans-serif;display:block}
+#flip td:nth-child(n+2),.sheet .n td:nth-child(n+2),.trio .fig{white-space:nowrap}@media(max-width:480px){.t th,.t td{padding-inline:4px}.trio{grid-template-columns:repeat(2,minmax(0,1fr))}.trio .fig{font-size:26px}}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="partial">
+<h2>전부 바꿀까보다 빈 곳만 바꿀까를 먼저 본다</h2>
+<p class="lead">건물 전체를 바꾸면 지금 있는 저온 임차인의 임대료까지 포기합니다. 비어 있는 면적만 바꾸면 이 기회원가가 사라집니다. 임대율과 임대료는 첫 화면의 값을 씁니다.</p>
+<div class="two">
+<div class="k">
+<label for="px"><span>상온으로 바꿀 비율</span><output id="pxv"></output></label><input id="px" type="range" min="0" max="100" value="70">
+<label for="pf"><span>구획을 나누는 추가 공사비</span><output id="pfv"></output></label><input id="pf" type="range" min="0" max="100" value="0">
+<button id="pbest" style="margin-top:10px">빈 면적만 바꾸기</button>
+<div class="big" id="pbig" aria-live="polite"></div><p class="note" id="pwhy"></p>
+</div>
+<div><div class="strip" id="strip" role="img" aria-label="면적 구성"></div><div class="key" id="key"></div><svg id="pch" role="img" aria-label="전환 비율에 따른 월 증분이익 그래프"></svg></div>
+</div>
+<div class="two">
+<div><h3 style="margin-bottom:10px">판단에 넣는 돈(관련원가)</h3><table class="t rel"><tbody id="rel"></tbody></table><p class="note" style="margin-top:8px">저온 그대로 둘 때와 비교한 월 금액</p></div>
+<div><h3 style="margin-bottom:10px">판단에서 빼는 돈</h3><table class="t"><tbody>
+<tr><td><b>처음 저온 설비를 지은 돈</b><br><span class="note">매몰원가. 바꾸든 두든 돌려받지 못합니다.</span></td></tr>
+<tr><td><b>건물 장부금액과 과거 취득가</b><br><span class="note">매몰원가. 손실을 확정하기 싫어서 전환을 미루면 안 됩니다. 비교할 것은 지금 팔 수 있는 값입니다.</span></td></tr>
+<tr><td><b>토지분 보유 비용과 기존 대출 이자</b><br><span class="note">두 선택에서 같다면 비관련원가입니다.</span></td></tr></tbody></table></div>
+</div>
+<p class="note" style="margin-top:24px">층이나 구획을 깔끔하게 나눌 수 있고, 공실이 한곳에 모여 있으며, 공사비가 면적에 비례한다고 가정했습니다. 임대인이 내던 냉동 전기료와 설비 유지비가 줄어드는 효과는 자료가 없어 뺐습니다. 넣으면 전환이 더 유리해집니다.</p>
+</section>
+
+<section class="band" id="wait">
+<h2>기다리는 선택에도 값이 있다</h2>
+<p class="lead">저온 설비를 뜯어내면 되돌리기 어렵습니다. 그래서 지금 이익이 나더라도, 1년 뒤 임대율을 보고 정할 권리를 함께 버리게 됩니다. 재무관리에서는 이를 연기옵션으로 봅니다.</p>
+<div class="two">
+<div class="k">
+<label for="wd"><span>1년 뒤 저온 임대율 변동폭</span><output id="wdv"></output></label><input id="wd" type="range" min="0" max="50" value="20">
+<label for="wp"><span>오를 확률</span><output id="wpv"></output></label><input id="wp" type="range" min="0" max="100" value="50">
+<div class="big" id="wbig" aria-live="polite"></div><p class="note" id="wwhy"></p>
+</div>
+<div><div id="vals"></div><div class="tree" id="tree"></div></div>
+</div>
+<details style="margin-top:22px"><summary>계산 방법 보기</summary><div style="max-width:78ch"><p><b>지금 전환:</b> 상온 연수입 ÷ 요구수익률 − 공사비</p><p><b>끝까지 유지:</b> (올해 저온 수입 + 1년 뒤 저온 가치의 기댓값) ÷ (1 + 요구수익률)</p><p><b>1년 뒤 결정:</b> 위와 같지만, 1년 뒤에는 각 상황에서 유지와 전환 중 큰 값을 고릅니다.</p><p><b>연기옵션의 값:</b> 1년 뒤 결정 − (지금 전환과 끝까지 유지 중 큰 값)</p><p class="note" style="margin-top:10px">확률과 변동폭은 근거 자료가 없는 가정입니다. 위험중립확률로 푼 옵션가격이 아니라 요구수익률로 할인한 의사결정나무이고, 1년 뒤의 임대율이 그 뒤로도 유지된다고 봅니다. 건물 전체를 바꾸는 경우만 비교합니다.</p></div></details>
+</section>
+
+<style>
+#assets{background:var(--ice)}
+.where{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:36px 64px;margin-top:38px}
+.w{display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 14px;align-items:center;padding:9px 0}.w i{display:block;height:26px;background:var(--cold);border-radius:0 4px 4px 0}
+.w span{grid-column:2;font-size:14px;color:var(--mute)}
+.case{background:var(--dry);color:#170800;padding:clamp(22px,3vw,36px)}:root .case a:focus-visible{outline-color:#170800}
+.case h3{font-size:clamp(26px,3vw,34px)}.case p{margin-top:14px}
+.bar{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin:48px 0 14px}.bar label{font-size:14px;font-weight:500}.bar select,.bar input{display:block;margin-top:4px;width:170px}.bar .note{margin-left:auto}
+#assets .t th{font-size:14px}#assets .t td{vertical-align:top}#assets .t td:first-child{width:46%}#assets .t button{min-height:36px;padding:0 12px;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--dryt)}
+@media(max-width:860px){.where{grid-template-columns:minmax(0,1fr)}.bar .note{margin-left:0}}
+@media(max-width:600px){#assets .stack td:first-child::before{display:none}#assets .stack td{text-align:left}.stack thead{display:none}.stack tr{display:block;padding:12px 0;border-top:1px solid var(--line)}.stack td{display:flex;border:0!important;padding:3px 0!important}.stack td::before{content:attr(data-l);flex:0 0 130px;color:var(--mute);font-size:14px}#assets .stack td:first-child{display:block;width:auto}}
+</style>
+<section class="band" id="assets">
+<h2>서부권 저온 면적의 절반이 원창동에 몰려 있다</h2>
+<p class="lead">국토교통부 등록정보에서 냉동·냉장 면적이 3,300㎡(약 1,000평)를 넘는 곳을 추렸습니다. 수도권에 112곳, 합계 173만㎡(약 52만 평)입니다.</p>
+<div class="where">
+<div><div id="by"></div><p class="note" style="margin-top:12px">파란 막대는 냉동·냉장 면적 합계. 기타는 서울과 오산, 남양주, 고양 등 권역 자료로 구분하지 못한 곳입니다.</p></div>
+<div class="case"><h3>먼저 확인할 곳은 인천 원창동이다</h3>
+<p>3,300㎡가 넘는 저온 창고 8곳, 17만 8천㎡가 이 한 동에 있습니다. 서부권 합계의 49%입니다.</p>
+<p>그중 3곳은 물류회사가 아니라 시공사 SGC이앤씨 이름으로 등록돼 있습니다. 시행사가 매각과 임차에 실패하자 <a href="https://www.ibtomato.com/mobile/mView.aspx?no=13981">시공사가 채무를 떠안은</a> 단지이고, 지금은 <a href="https://www.bloter.net/news/articleView.html?idxno=671040">직접 운영</a>하고 있습니다.</p>
+<p><b>그래도 전환 대상이라고 단정할 수는 없습니다.</b> 2026년 상반기에 <a href="https://www.coldchainnews.kr/news/article.html?no=28835">일부 블록의 남은 공실이 채워졌습니다.</a> 확인할 것은 지금의 임대율과 렌트프리입니다. <a href="#teaser">B3 모의 티저 보기</a></p></div>
+</div>
+<div class="bar"><label>권역<select id="fr"></select></label><label>등록 주체<select id="fo"><option value="">전체</option><option value="1">투자·시행·시공사</option><option value="0">그 밖의 업체</option></select></label><label>면적(㎡) 이상<input id="fa" type="number" min="1000" step="100" value="3300"></label><p class="note" id="cnt" role="status"></p></div>
+<table class="t stack"><thead><tr><th>창고</th><th>권역</th><th>냉동·냉장(㎡)</th><th>저온 비중</th><th>계산기</th></tr></thead><tbody id="ab"></tbody></table>
+<button id="more" style="margin-top:14px">더 보기</button>
+<p class="note" style="margin-top:18px">이 목록은 전환 판정이 아니라 확인할 순서입니다. 등록정보에는 임대율이 없습니다. 쿠팡, 컬리처럼 직접 쓰는 업체가 등록한 곳은 이미 쓰고 있을 가능성이 큽니다.</p>
+</section>
+
+<style>
+.sheet{border-top:6px solid var(--deep);margin-top:34px;padding-top:22px}
+.stamp{display:inline-block;background:var(--ink);color:var(--bg);font-size:14px;font-weight:700;padding:5px 12px}
+.sheet>h3{font-size:clamp(28px,3.6vw,40px);margin-top:14px}.sheet h4{font:400 23px/1.2 "Do Hyeon",sans-serif;margin:0 0 10px}
+.sheet .t th,.sheet .t td{text-align:left;vertical-align:top}.sheet .n td:not(:first-child),.sheet .n th:not(:first-child){text-align:right}
+.sheet ul{margin:0;padding-left:20px}.sheet li{margin-bottom:10px}
+.fs{margin-top:56px;background:var(--ice);padding:clamp(20px,3vw,40px)}.fs .t td:nth-child(2){font-weight:700}.fs .t td:nth-child(2) .note{font-weight:400;display:block}
+.shock{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px 48px;align-items:center;margin-top:30px;border-top:2px solid var(--ink);padding-top:20px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.trio .fig{font-size:clamp(24px,3vw,38px)}
+@media(max-width:760px){.shock{grid-template-columns:minmax(0,1fr)}.fs .t thead{display:none}.fs .t tr{display:block;padding:12px 0;border-top:1px solid var(--line)}.fs .t td{display:block;border:0;padding:2px 0}.fs .t td:nth-child(3)::before{content:"읽기: "}.fs .t td:nth-child(4)::before{content:"확인: "}}
+</style>
+<section class="band" id="teaser">
+<h2>원창동 B3, 만실이라면 전환보다 저온 유지가 맞다</h2>
+<p class="lead">앞의 계산을 실제 건물 하나에 적용했습니다. 원창동의 SGC이앤씨 등록 창고 가운데 취득가와 최근 임대 소식이 모두 공개된 곳을 골랐습니다.</p>
+<div class="sheet">
+<span class="stamp">학습용 모의 티저. 매각 중인 물건이 아닙니다.</span>
+<h3>인천 서해구 원창동 394-60 저온 물류센터(B3)</h3>
+<div class="two">
+<div><h4>자산 개요</h4><table class="t"><tbody>
+<tr><td>등록 업체</td><td>에스지씨이앤씨 주식회사(시공사)</td></tr>
+<tr><td>냉동·냉장 면적</td><td>28,310㎡(약 8,564평), 일반창고 없음</td></tr>
+<tr><td>취득</td><td>2024년 10월 31일 공시, 948억 원. <a href="http://www.nongaek.com/news/articleView.html?idxno=88995">토지와 물류창고 일부</a></td></tr>
+<tr><td>매도인</td><td>시행사 우성도시개발</td></tr>
+<tr><td>임대</td><td>2026년 상반기에 B3 블록의 <a href="https://www.coldchainnews.kr/news/article.html?no=28835">남은 공실이 해소</a>됐다는 보도</td></tr>
+<tr><td>아직 모르는 것</td><td>연면적, 임차인, 임대료, 렌트프리, 계약 만기</td></tr></tbody></table></div>
+<div><h4>임대 상황별 연수입</h4><table class="t n"><thead><tr><th>상황</th><th>연 임대수입</th><th>투입액 대비</th></tr></thead><tbody id="scn"></tbody></table>
+<p class="note" style="margin-top:10px">수도권 평균 명목 임대료를 넣은 추정입니다. 운영비와 렌트프리를 빼기 전이라 Cap Rate가 아닙니다. 상온 전환의 투입액에는 공사비(평당 50만 원)를 더했습니다.</p></div>
+</div>
+<div class="two">
+<div><h4>투자 포인트</h4><ul>
+<li><b>공실이 다 찼다면 전환할 이유가 약합니다.</b> 만실 저온 수입은 상온으로 바꿨을 때의 약 2배입니다.</li>
+<li><b>신규 공급이 줄고 있습니다.</b> 서부권은 <a href="https://www.coldchainnews.kr/news/article.html?no=28835">새 공급 없이 기존 공실이 줄어</a> 저온 공실률이 42.2%까지 내려왔습니다.</li>
+<li><b>보유자에게 자산을 줄일 이유가 있습니다.</b> 차입금 대부분의 만기가 1년 안에 돌아옵니다. 다만 회사는 <a href="https://www.bloter.net/news/articleView.html?idxno=671040">직접 운영하려고 인수했다</a>고 밝혔습니다.</li></ul></div>
+<div><h4>리스크</h4><ul>
+<li><b>이자까지 넣으면 손익분기가 높아집니다.</b> 취득가에 연 5%를 매기면 저온 임대율 <b id="ibe"></b>가 필요합니다. 5%는 같은 단지 C-2 관련 차입에 적용된 금리입니다.</li>
+<li><b>렌트프리로 채운 만실일 수 있습니다.</b> 임대율만 보고 수입을 추정하면 과대평가합니다.</li>
+<li><b>면적 기준이 다릅니다.</b> 취득가를 등록 면적으로 나누면 평당 약 1,107만 원으로, 수도권 평균 거래가 <a href="https://www.klnews.co.kr/news/articleView.html?idxno=324114">620만 원</a>보다 높게 나옵니다. 연면적을 확인하기 전에는 비싸다고 말할 수 없습니다.</li></ul></div>
+</div>
+<div class="fs"><h4 style="font-size:30px">재무제표 검토: 보증이 어떻게 부채가 됐나</h4>
+<p class="note">SGC이앤씨 연결 기준. 기사와 신용평가사가 인용한 수치이며, 감사보고서와 분기보고서 원문은 아직 대조하지 않았습니다.</p>
+<table class="t" style="margin-top:18px"><thead><tr><th style="width:15%">항목</th><th style="width:25%">숫자</th><th style="width:32%">회계로 읽기</th><th>공시에서 확인할 것</th></tr></thead><tbody id="fsr"></tbody></table>
+<div class="shock">
+<div class="k"><label for="sh"><span>투자부동산 가치가 더 떨어진다면</span><output id="shv"></output></label><input id="sh" type="range" min="0" max="30" value="10"><p class="note">세금 효과는 뺐습니다. 투자부동산은 2026년 6월 말, 자본과 부채비율은 9월 말 수치라 시점이 다릅니다.</p></div>
+<div class="trio" id="shk"></div>
+</div>
+<p style="margin-top:24px"><b>종합하면,</b> 본업은 이익을 내는데 물류센터를 떠안으며 생긴 단기 차입과 손상이 자본을 깎고 있습니다. 매도 압력은 읽히지만 매각 의사가 확인된 것은 아닙니다.</p>
+<p class="note" style="margin-top:12px">출처: <a href="https://www.bloter.net/news/articleView.html?idxno=671040">블로터</a>(2026년 6월 말), <a href="http://www.newslock.co.kr/news/articleView.html?idxno=134195">뉴스락·한국신용평가 인용</a>, <a href="https://www.wikileaks-kr.org/news/articleView.html?idxno=193657">위키리크스한국</a>(2026년 9월 말), <a href="https://news.bizwatch.co.kr/article/real_estate/2026/12/16/0031">비즈워치</a>(물류 부문)</p>
+</div>
+</div>
+</section>
+
+<style>
+#method{background:var(--deep);color:#fff}#method .note,#method .lead{color:#d7e7fb}
+.m{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 64px;margin-top:36px}.m h3{margin-bottom:12px}.m ul{margin:0;padding-left:20px}.m li{margin-bottom:9px}
+.eq{border-top:1px solid #5b86bd;padding:12px 0}.eq b{display:block}
+footer{padding:26px max(16px,calc((100vw - 1200px)/2),4vw);font-size:14px;color:var(--mute)}
+@media(max-width:720px){.m{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="method">
+<h2>계산 방법과 한계</h2>
+<div class="m">
+<div><h3>계산식</h3>
+<div class="eq"><b>실질 임대료</b>명목 임대료 × (1 − 연간 렌트프리 개월 ÷ 12)</div>
+<div class="eq"><b>상온 전환 후 순수입</b>상온 실질 임대료 × 상온 임대율 − 공사비 × 요구수익률 ÷ 12</div>
+<div class="eq"><b>손익분기 저온 임대율</b>상온 전환 후 순수입 ÷ 저온 실질 임대료</div></div>
+<div><h3>이 모델이 아직 못 보는 것</h3><ul>
+<li>공사 기간과 새 임차인을 구하는 기간의 수입 손실. 넣으면 전환이 지금보다 불리해집니다.</li>
+<li>공사비 원금 회수. 지금은 자본비용만 뺍니다.</li>
+<li>임대인이 부담하는 운영비와 전기료</li>
+<li>층고, 바닥 하중, 접안 시설 같은 건물 조건</li>
+<li>부분 전환과 연기옵션을 동시에 고려한 최적 시점</li></ul></div>
+<div><h3>창고 목록을 만든 방법</h3><ul>
+<li>서울·인천·경기 등록정보 2,934건 가운데 면적이 적힌 1,292건을 썼습니다.</li>
+<li>면적이 빈 1,642건은 관리번호로 보아 보세창고나 식품 창고처럼 다른 제도로 등록된 곳으로 추정합니다. 그래서 실제 저온 창고는 목록보다 많을 수 있습니다.</li>
+<li>같은 지번에 여러 업체가 등록한 곳은 한 곳으로 묶고 가장 큰 면적만 남겼습니다. 합치면 임대인과 임차인의 면적이 겹칠 수 있기 때문입니다. 대신 임차인이 여럿인 곳은 실제보다 작게 나올 수 있습니다.</li>
+<li>권역은 <a href="http://www.ftoday.co.kr/news/articleView.html?idxno=336949">알스퀘어 보고서 보도</a>에 나온 도시만 나눴습니다.</li>
+<li>원창동 394-59는 등록된 냉동·냉장 면적(40,637㎡)이 <a href="https://www.hanatrust.com/ko/company/performance/trust/view?seq=73&amp;page=1">신탁사가 공개한 연면적(27,490㎡)</a>보다 큽니다. 등록 원본대로 두었지만 확인이 필요합니다. 작은 값을 써도 원창동 비중은 47%입니다.</li>
+<li>투자·시행·시공사는 상호로 구분했습니다. 실제 소유 관계는 등기로 확인해야 합니다.</li></ul></div>
+<div><h3>자료</h3><ul>
+<li><a href="https://kidd.co.kr/news/247018">수도권 임대료와 공실률</a>: 알스퀘어, 2026년 상반기</li>
+<li><a href="https://www.coldchainnews.kr/news/article.html?no=28835">권역별 저온 공실률</a>: 알스퀘어, 2026년 상반기</li>
+<li><a href="https://assets.cushmanwakefield.com/-/media/cw/apac/south-korea/insights/research/2025-korea-logistics-market-report_part-2_fin.pdf?rev=b107e3c113444a63a08374d7510acce7">전환 공사비</a>: 쿠시먼앤드웨이크필드, 2025년 7월. "평당 약 50만 원 이상"의 하한을 썼습니다.</li>
+<li><a href="https://www.data.go.kr/data/3048029/openapi.do">물류창고업 등록정보</a>: 국토교통부, 2026년 12월 수집</li></ul></div>
+<div><h3>출처 없이 가정한 값</h3><ul>
+<li>요구수익률 연 8%</li><li>렌트프리 0개월. 저온과 상온 모두 최신 자료를 찾지 못했습니다.</li><li>전환한 창고가 수도권 평균 상온 임대율로 채워진다는 전제</li></ul></div>
+</div>
+</section>
+</main>
+<footer>개인 포트폴리오입니다. 투자 자문이 아니며, 실제 의사결정에는 자산별 실사가 필요합니다.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),won=n=>Math.round(n).toLocaleString('ko-KR'),pc=n=>(n*100).toFixed(1)+'%',esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),PY=3.305785;
+// 창고 목록: [업체명, 주소, 권역, 냉동냉장㎡, 일반㎡, 같은 지번 등록 수, 투자·시행·시공사 여부]
+const ASSETS=[
+["주식회사 컬리","경기도 평택시 청북읍 고렴리 1137 로지스포인트 평택물류센터","남부권",73055,73371,1,0],
+["(주)남사물류터미널","경기도 용인시 처인구 남사읍 완장리 73-5","동남권",68951,0,3,0],
+["씨제이대한통운(주)","경기도 화성시 동탄구 신동 705번지 B동","남부권",63203,141445,1,0],
+["주식회사 알앤알물류","경기도 평택시 청북읍 고렴리 741-24","남부권",60756,48565,1,0],
+["쿠팡풀필먼트서비스 유한회사","인천광역시 제물포구 항동7가 104-1 송도H로지스","서부권",47307,70678,1,0],
+["씨제이프레시웨이 주식회사","경기도 화성시 동탄구 장지동 211 지상1,2층 및 지하2층(일부)","남부권",43191,0,1,0],
+["(주)삼진냉장","경기도 광주시 장지동 467번지 1호","동남권",41399,9833,1,0],
+["에스지씨이앤씨 주식회사","인천광역시 서해구 원창동 394-59","서부권",40637,0,2,1],
+["주식회사 일죽창고","경기도 안성시 일죽면 방초리 221번지 5호 A-2동 2층,3층,4층","남부권",38458,0,1,0],
+["한국농수산식품유통공사","경기도 이천시 대월면 대대리 88번지","동남권",38126,4478,1,0],
+["(주)이천창고","경기도 안성시 일죽면 방초리 221번지 6호","남부권",37034,11011,1,0],
+["주식회사 이브이로지스","경기도 평택시 합정동 173-11 한라홀딩스 평택냉장","남부권",32515,0,2,0],
+["(주)지에스네트웍스 화성지점","경기도 화성시 효행구 정남면 제기리 183","남부권",31500,19587,1,0],
+["(주)푸드누리","경기도 이천시 마장면 장암리 654","동남권",31148,12062,1,0],
+["에스지씨이앤씨 주식회사","인천광역시 서해구 원창동 394-35","서부권",28775,0,2,1],
+["에스지씨이앤씨 주식회사","인천광역시 서해구 원창동 394-60","서부권",28310,0,1,1],
+["지케이에코파워 주식회사","인천광역시 검단구 금곡동 742-7 에이치와이 냉동","서부권",28005,0,1,0],
+["주식회사 금양로지스틱스","인천광역시 서해구 원창동 394-13","서부권",27930,0,1,0],
+["신세계푸드 평택물류센터","경기도 평택시 진위면 마산리 0번지","남부권",26061,10258,1,0],
+["스타로드알파플럭스일반사모부동산제11호투자회사","경기도 안산시 단원구 원시동 776-6 ALPHA FLUX 1동","서부권",25957,2898,1,1],
+["(주)진성비에프","경기도 용인시 처인구 이동읍 덕성리 1269-1","동남권",25912,6617,1,0],
+["대상(주)","경기도 용인시 처인구 백암면 근곡리 559번지 7호","동남권",23768,6974,1,0],
+["쿠팡로지스틱스서비스(유)","경기도 성남시 분당구 야탑동 403","기타",23442,23442,1,0],
+["롯데글로벌로지스(주)","경기도 안성시 서운면 현매리 240","남부권",23387,7260,1,0],
+["롯데글로벌로지스(주) 서울남부지점","서울특별시 송파구 장지동 875번지 서울복합물류","기타",23372,107504,4,0],
+["오뚜기물류서비스(주)","경기도 남양주시 수동면 운수리 268-9 오뚜기물류서비스 남양주안전물류센터","기타",22861,16865,1,0],
+["에스지씨이앤씨 주식회사","경기도 안성시 원곡면 외가천리 17-11","남부권",22734,0,1,1],
+["(주)GS네트웍스 용인남사","경기도 용인시 처인구 남사읍 북리 149","동남권",20066,18029,1,0],
+["㈜팀프레시","경기도 이천시 마장면 회억리 99","동남권",18919,2061,2,0],
+["쿠팡풀필먼트서비스 유한회사","인천광역시 제물포구 항동7가 31-4 물류센터","서부권",18776,121833,1,0],
+["백쿡","경기도 이천시 대월면 부필리 309","동남권",18442,0,4,0],
+["주식회사 에이블로지스","경기도 용인시 처인구 마평동 538","동남권",18346,0,1,0],
+["시흥원앤원스마트물류피에프브이 주식회사","경기도 시흥시 정왕동 1292-5","서부권",16617,0,1,1],
+["(주)브렌치포인트","경기도 안산시 단원구 원시동 780","서부권",16421,20192,1,0],
+["씨제이프레시웨이 주식회사","경기도 이천시 마장면 덕평리 508","동남권",15970,5015,1,0],
+["(주)코스모스로지스","경기도 안성시 죽산면 장계리 161","남부권",15485,0,1,0],
+["씨제이대한통운(주)","경기도 평택시 칠괴동 54-2","남부권",15041,0,1,0],
+["주식회사 에스에스지닷컴","경기도 광주시 문형동 901","동남권",14699,69020,1,0],
+["(주)비지에프로지스 서인천센터","인천광역시 서해구 원창동 488","서부권",14118,14173,1,0],
+["아워박스㈜","경기도 오산시 오산동 736","기타",13971,0,4,0],
+["(주)롯데글로벌로지스","경기도 이천시 마장면 장암리 462번지 4호","동남권",13907,42739,1,0],
+["주식회사 한진","인천광역시 서해구 원창동 394-15","서부권",13641,14509,1,0],
+["주식회사 진영물류산업","경기도 화성시 만세구 우정읍 석천리 1036-41","남부권",13576,10869,1,0],
+["오뚜기물류서비스(주)","경기도 이천시 설성면 암산리 546","동남권",13522,10896,1,0],
+["(주)미스터아빠","경기도 이천시 대월면 군량리 449","동남권",13350,0,1,0],
+["씨제이대한통운(주)","경기도 여주시 산북면 상품리 413-9","동남권",13189,36797,1,0],
+["씨제이대한통운(주)","경기도 이천시 대월면 군량리 147","동남권",12946,0,1,0],
+["주식회사 파스토","인천광역시 서해구 원창동 391-11","서부권",12689,0,1,0],
+["㈜유한로지스틱스","경기도 이천시 부발읍 수정리 83","동남권",12635,0,1,0],
+["대상(주)","경기도 용인시 처인구 백암면 근곡리 550번지 39호","동남권",11911,1727,1,0],
+["㈜아워홈 남오산영업소","경기도 오산시 가수동 379-6","기타",11661,0,3,0],
+["(주)부신물류","인천광역시 서해구 원창동 388번지","서부권",11455,0,1,0],
+["주식회사 피앤에이어소시엣","경기도 용인시 처인구 남사읍 방아리 1103-6","동남권",10986,27709,1,0],
+["한국농수산식품유통공사","경기도 김포시 고촌읍 전호리 681","서북권",10883,0,1,0],
+["주식회사 초록마을","경기도 이천시 마장면 회억리 105","동남권",10725,10630,2,0],
+["한국농수산식품유통공사","경기도 평택시 도일동 1170번지 1호","남부권",9980,3306,1,0],
+["에쓰푸드 주식회사","경기도 용인시 처인구 양지면 양지리 915","동남권",9792,0,1,0],
+["씨제이프레시웨이 주식회사","경기도 용인시 기흥구 하갈동 156-2","동남권",9719,0,1,0],
+["롯데글로벌로지스(주)","경기도 김포시 고촌읍 전호리 664번지","서북권",9555,14125,1,0],
+["주식회사 한진","경기도 김포시 양촌읍 학운리 4304","서북권",9506,3220,1,0],
+["(주)유진로지스틱스","경기도 용인시 처인구 양지읍 제일리 453-10 케이로지스 양지","동남권",9140,0,3,0],
+["수협중앙회 강서공판장","서울특별시 강서구 외발산동 424번지","기타",8856,0,1,0],
+["스마트푸드네트웍스㈜","경기도 이천시 마장면 관리 647-1","동남권",8672,6657,1,0],
+["(주)컬리","경기도 안산시 단원구 성곡동 594-5 GREY BOX 안산물류센터 3층","서부권",8622,4528,1,0],
+["㈜한익스프레스","경기도 이천시 모가면 소고리 1101","동남권",8269,62232,1,0],
+["(주)해밀로직스","경기도 이천시 부발읍 수정리 428 2층","동남권",8093,0,1,0],
+["(주)한익스프레스풀필먼트솔루션","경기도 이천시 부발읍 고백리 313","동남권",7687,33258,1,0],
+["주식회사 에이씨티","경기도 김포시 고촌읍 전호리 702","서북권",7604,15736,1,0],
+["동원로엑스(주) 부발물류센터","경기도 이천시 부발읍 죽당리 198","동남권",7501,11828,1,0],
+["(주)시온종합물류","경기도 평택시 포승읍 방림리 719","남부권",7425,9706,1,0],
+["㈜팀프레시","경기도 이천시 마장면 오천리 118-15","동남권",7266,3431,2,0],
+["씨제이프레시웨이 주식회사","경기도 용인시 기흥구 하갈동 110-1 제일제당수원물류센타","동남권",7209,0,1,0],
+["(주)지에스네트웍스(고양지점)","경기도 고양시 일산동구 식사동 2-8","기타",7191,15965,1,0],
+["주식회사 지에스네트웍스 고촌지점","경기도 김포시 고촌읍 전호리 662","서북권",6963,20888,1,0],
+["㈜한익스프레스","경기도 이천시 모가면 소고리 1092","동남권",6912,28418,1,0],
+["주식회사 우영앤엠프레시","경기도 이천시 마장면 표교리 454-3","동남권",6567,0,1,0],
+["인천신항물류센터(주)","인천광역시 연수구 송도동 605-1","서부권",6488,9620,1,0],
+["동현물류(주)","경기도 이천시 마장면 이장로 115-21","동남권",6312,0,1,0],
+["(주)아신남사종합물류센타","경기도 용인시 처인구 남사읍 통삼리 237-7","동남권",6156,4154,1,0],
+["(주)제이피로지스틱스 오포물류센터","경기도 광주시 봉골길 153-3 (문형동)","동남권",6030,0,1,0],
+["동원로엑스 주식회사","경기도 이천시 호법면 안평리 99번지 29호","동남권",5974,10800,1,0],
+["주식회사 한국초저온평택","경기도 평택시 오성면 양교리 1091","남부권",5921,14787,1,0],
+["(주)지에스네트웍스 곤지암지점","경기도 광주시 곤지암읍 신대리 280","동남권",5837,0,1,0],
+["동원로엑스(주)","경기도 시흥시 정왕동 2209번지","서부권",5755,10119,1,0],
+["롯데글로벌로지스(주)","경기도 용인시 기흥구 하갈동 177번지 롯데슈퍼물류센타","동남권",5623,4930,1,0],
+["원진물류(주)","경기도 용인시 처인구 양지면 평창리 325-7","동남권",5532,0,1,0],
+["(주)지에스네트웍스","인천광역시 미추홀구 도화동 985-1 도화물류센터","서부권",5523,11748,1,0],
+["(주)에치와이","경기도 용인시 기흥구 신갈동 324-1 한국야쿠르트 신갈물류센터","동남권",5516,2100,1,0],
+["그린써브 주식회사","경기도 평택시 서탄면 수월암리 952-2","남부권",5467,3147,1,0],
+["주식회사 포니아로지스","경기도 용인시 처인구 이동읍 덕성리 1261-1","동남권",5446,0,1,0],
+["(주)한스에프앤엘","경기도 광주시 봉골길 153-1 (문형동)","동남권",5443,0,1,0],
+["(주)제이와이로지스","경기도 안성시 서운면 현매리 476","남부권",5318,1114,1,0],
+["(주)블루엠텍","경기도 평택시 청북읍 어연리 0","남부권",5245,2625,1,0],
+["(주)지에스네트웍스 포천지점","경기도 포천시 설운동 499","기타",5236,16220,1,0],
+["(주)지아이지","경기도 안성시 일죽면 방초리 886-1 (주)지디벨로프홀딩스","남부권",5022,24800,1,0],
+["주식회사 디에스브이컨트랙트로지스틱스","경기도 군포시 부곡동 1230 한국복합물류(주) L동","기타",5013,11871,1,0],
+["주식회사 모우","경기도 김포시 양촌읍 학운리 3885","서북권",4817,2615,1,0],
+["롯데글로벌로지스(주)","경기도 광명시 철산동 120번지 1호 롯데물류센터","기타",4411,9558,1,0],
+["(주)로지스퀘어","경기도 안성시 공도읍 용두리 744-1 안성 공도 알앰물류센터","남부권",4366,0,1,0],
+["교촌에프앤비(주)","경기도 평택시 진위면 마산리 0 교촌 에프앤비물류센터","남부권",4205,5277,1,0],
+["롯데글로벌로지스㈜","경기도 이천시 대월면 군량리 150","동남권",4011,9865,1,0],
+["주식회사 지에스네트웍스 김포지점","경기도 김포시 고촌읍 전호리 748","서북권",3997,13354,1,0],
+["㈜팀프레시","경기도 이천시 마장면 장암리 388-99","동남권",3864,3700,1,0],
+["(주)비지에프로지스 검단센터","인천광역시 검단구 당하동 457-1","서부권",3786,13874,1,0],
+["(주)리치개발","경기도 안성시 죽산면 당목리 478-13","남부권",3774,0,1,0],
+["씨제이대한통운(주)","경기도 이천시 마장면 덕평로 816-38 (SLX물류센터)","동남권",3630,26655,1,0],
+["(주)엘엑스판토스","경기도 안성시 삼죽면 내강리 37","남부권",3621,2688,1,0],
+["㈜케이더블유이코리아","경기도 의왕시 삼동 715 의왕 물류센터","기타",3594,0,1,0],
+["(주)지에스네트웍스 신평택지점","경기도 평택시 포승읍 만호리 666","남부권",3585,5407,1,0],
+["주식회사 로지스밸리","경기도 남양주시 화도읍 녹촌리 496-89 GS물류센타","기타",3567,0,1,0],
+["㈜명현유통","경기도 이천시 호법면 매곡리 산 55","동남권",3434,2931,1,0],
+["(주)다코넷","경기도 평택시 포승읍 만호리 685번지 2호","남부권",3354,9085,1,0],
+["삼성물류주식회사","경기도 이천시 대월면 군량리 654","동남권",3130,1543,1,0],
+["주식회사 제이로직스","경기도 안성시 양성면 도곡리 40-6","남부권",3081,3884,1,0],
+["씨제이대한통운(주)","경기도 군포시 부곡동 451 한국복합물류(주)","기타",3051,0,1,0],
+["(주)지에스네트웍스 덕평지점","경기도 이천시 호법면 매곡리 산 102","동남권",3022,2617,1,0],
+["케이씨로지스틱스","경기도 용인시 처인구 양지읍 제일리 466-1","동남권",2997,0,1,0],
+["씨제이대한통운 주식회사","경기도 용인시 처인구 남사읍 북리 45-1","동남권",2940,69071,1,0],
+["(주)공간지엘씨","경기도 안성시 미양면 개정리 109-2","남부권",2809,0,1,0],
+["(주)엠즈푸드시스템","경기도 안성시 원곡면 성은리 171-4","남부권",2783,4906,1,0],
+["씨제이대한통운㈜ 이천스타벅스센터","경기도 이천시 호법면 안평리 266","동남권",2753,0,1,0],
+["주식회사 이안로지스","경기도 이천시 신둔면 수남리 180","동남권",2676,0,1,0],
+["주식회사 비지에프로지스 부천센터","경기도 부천시 오정구 오정동 802번지 켄달스퀘어 부천 로지스틱스파크","기타",2646,7042,1,0],
+["롯데글로벌로지스(주)","경기도 양주시 은현면 선암리 128","기타",2587,12937,1,0],
+["(주)코업로지스틱스","경기도 화성시 동탄구 신동 707","남부권",2576,0,1,0],
+["(주)유한로지스틱스","경기도 이천시 신둔면 수남리 180-1","동남권",2575,1696,1,0],
+["세방(주)","경기도 안성시 양성면 이현리 산 22번지","남부권",2539,4460,1,0],
+["(주)명가유업","경기도 이천시 마장면 덕평리 387번지","동남권",2514,303,1,0],
+["(주)SRC","인천광역시 제물포구 신흥동3가 45번지 1호","서부권",2482,0,1,0],
+["씨제이프레시웨이 주식회사","경기도 안양시 만안구 박달동 635-4","기타",2400,4517,1,0],
+["씨제이프레시웨이 주식회사","경기도 용인시 수지구 동천동 902","동남권",2371,3107,1,0],
+["에이치엘비테라퓨틱스㈜","경기도 이천시 부발읍 고백리 239-11","동남권",2318,0,1,0],
+["주식회사 디비글라이드","경기도 용인시 처인구 남사읍 방아리 994","동남권",2314,0,1,0],
+["롯데글로벌로지스(주)","경기도 평택시 진위면 가곡리 538번지 3호 롯데제과(주)평택공장","남부권",2288,7950,1,0],
+["(주)에이치원메디","경기도 화성시 효행구 정남면 고지리 115-1","남부권",2271,0,1,0],
+["(주)선우물류","경기도 이천시 마장면 관리 647-2 제이케이에프(주)","동남권",2247,1983,1,0],
+["㈜에스제이팜","경기도 이천시 마장면 표교리 489-4","동남권",2185,0,1,0],
+["(주)케이더블유이코리아","경기도 평택시 포승읍 만호리 611","남부권",2034,11802,1,0],
+["(주)디에스브이컨트랙트로지스틱스","인천광역시 영종구 운서동 3243-35 쉥커코리아 글로벌 배송센터 KLC2","서부권",1996,25550,1,0],
+["(주)지에스네트웍스","경기도 화성시 만세구 팔탄면 덕우리 188-1 (주)지에스네트웍스 발안지점","남부권",1963,11508,1,0],
+["(주)세인티앤엘","인천광역시 서해구 경서동 1083-4 (주)세인티앤엘 인천아라뱃길 물류센터","서부권",1860,4771,1,0],
+["(주)비지에프로지스","인천광역시 강화군 길상면 장흥리 503번지 30호 BGF로지스강화점","서부권",1836,5594,1,0],
+["롯데글로벌로지스(주) 영등포제과센터","서울특별시 영등포구 양평동4가 16번지 1호","기타",1745,0,1,0],
+["(주)지오영","인천광역시 계양구 효성동 514번지 1호","서부권",1733,16994,1,0],
+["씨제이대한통운주식회사","경기도 포천시 군내면 용정리 483-18","기타",1693,5217,1,0],
+["씨제이프레시웨이(주)","경기도 남양주시 진접읍 금곡리 643-1","기타",1543,2258,1,0],
+["청솔냉동(주)","경기도 파주시 조리읍 오산리 92-3 (주)미래코","서북권",1435,0,1,0],
+["주식회사 그루업","경기도 광주시 직동 31","동남권",1370,0,1,0],
+["(주)다솜","경기도 여주시 세종대왕면 매류리 158-1","동남권",1274,1738,1,0],
+["㈜비지에프로지스","경기도 양주시 백석읍 복지리 153번지","기타",1254,3320,1,0],
+["씨제이프레시웨이주식회사","인천광역시 계양구 서운동 55-54","서부권",1134,0,1,0],
+["㈜화인로지텍","경기도 남양주시 수동면 입석리 539번지 11호","기타",1040,4024,1,0],
+["(주)다올로지스틱","경기도 용인시 처인구 남사읍 봉명리 574","동남권",1020,5945,1,0],
+["(주)푸르내","경기도 이천시 모가면 서경리 123-4","동남권",1010,0,1,0],
+["주식회사 컬리","경기도 김포시 고촌읍 전호리 743 제일모직 수도권 통합물류센터","서북권",1002,0,1,0]
+].map(([n,a,q,c,g,m,o])=>({n,a,q,c,g,m,o}));
+const F=[['cr','임대료','원/평·월',20000,100000,1,60474,0],['cf','렌트프리','개월/년',0,6,.5,0,0],['ar','면적','평',100,50000,1,10000,0],['dr','임대료','원/평·월',15000,60000,1,33183,1],['dv','공실률','%',0,60,.1,12.3,1],['df','렌트프리','개월/년',0,6,.5,0,1],['cx','전환 공사비','원/평',0,3000000,10000,500000,1],['rr','요구수익률','연 %',1,20,.5,8,1]];
+const BASE=Object.fromEntries(F.map(f=>[f[0],f[6]]));
+const REG=[['동남권',21],['남부권',28.9],['서부권',42.2],['서북권',70]];
+let S={...BASE},regFree=0,shown=15;
+const model=s=>{const cold=s.cr*(1-s.cf/12),dry=s.dr*(1-s.df/12)*(1-s.dv/100),conv=dry-s.cx*s.rr/1200;return{cold,dry,conv,be:conv/cold}};
+
+// 입력칸
+$('fields').innerHTML=F.map(([k,l,u,a,b,st,v,d],i)=>(i===0?'<div class="g">저온으로 유지하면</div>':i===3?'<div class="g d">상온으로 바꾸면</div>':'')+`<div class="f${d?' d':''}"><label for="${k}">${l}<small>${u}</small></label><input id="${k}" type="number" min="${a}" max="${b}" step="${st}" value="${v}" aria-label="${d?'상온':'저온'} ${l}"><input id="${k}-r" type="range" min="${a}" max="${b}" step="${st}" value="${v}" aria-label="${d?'상온':'저온'} ${l} 조절"></div>`).join('');
+const setField=(k,v)=>{S[k]=v;$(k).value=v;$(k+'-r').value=v};
+F.forEach(([k,,,a,b])=>{
+  $(k+'-r').addEventListener('input',e=>{setField(k,+e.target.value);all()});
+  $(k).addEventListener('input',e=>{const v=e.target.valueAsNumber;if(v>=a&&v<=b){S[k]=v;$(k+'-r').value=v;all()}});
+  $(k).addEventListener('change',e=>{const v=e.target.valueAsNumber;setField(k,Number.isFinite(v)?Math.min(b,Math.max(a,v)):S[k]);all()});
+});
+const PRE=[['기본값',{}],['렌트프리 3개월',{cf:3}],['공사비 100만',{cx:1000000}],['수익률 6%',{rr:6}]];
+$('pre').innerHTML=PRE.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n={...BASE,ar:S.ar,...PRE[b.dataset.i][1]};for(const k in n)setField(k,n[k]);all()});
+
+// 창고 단면(위)과 수입 그래프(아래). 가로축은 둘 다 저온 임대율 0~100%
+const FIX=70000,b0=model(BASE).be;let geo=null,V={...BASE,occ:30};
+const scene=()=>{
+  const el=$('scene'),W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
+  const m=model(V),be=m.be,o=V.occ/100,conv=m.conv>m.cold*o,sm=H<360,wide=W>=780;
+  const L=6,R=wide?W-172:W-6,x0=L+44,x1=R-14,X=q=>x0+(x1-x0)*q,cl=q=>Math.min(1,Math.max(0,q)),cw=(x1-x0)/25;
+  const ty=sm?20:32,gy=Math.round(H*(sm?.46:.5)),st=sm?42:48,ct=gy+st+8,cb=H-(sm?20:40),sy=ty+(sm?28:40),rh=(gy-sy)/4;
+  const hi=Math.max(FIX,m.cold*1.04,m.conv*1.04),lo=Math.min(0,m.conv*1.1),Y=v=>ct+(cb-ct)*(1-(v-lo)/(hi-lo)),ICE='#8cc3ff',ORG='#ffa066';
+  geo=[x0,x1];
+  const wall=conv?'#ffe3cc':'#e4f2ff',edge=conv?'#d9621e':'#6fb0f3';let s='';
+  // 건물
+  for(let i=0;i<(W<520?2:4);i++){const n=W<520?2:4,x=x0+(x1-x0)*(i+.5)/n-22;s+=`<rect x="${x}" y="${ty-(sm?16:26)}" width="44" height="20" rx="2" fill="#c6d9ee"/><rect x="${x+30}" y="${ty-(sm?16:26)}" width="14" height="20" fill="#9dbbe0"/>`}
+  s+=`<rect x="${L}" y="${ty}" width="${R-L}" height="${gy-ty}" fill="${wall}"/><rect x="${L-5}" y="${ty-7}" width="${R-L+10}" height="10" fill="#fff"/><rect x="${L-5}" y="${ty+3}" width="${R-L+10}" height="3" fill="#9dbbe0"/>`;
+  s+=`<rect x="${L+7}" y="${gy-(sm?40:66)}" width="25" height="${sm?40:66}" fill="#5b86bd"/><rect x="${L+10}" y="${gy-(sm?36:62)}" width="19" height="${sm?36:62}" fill="#c6d9ee"/>`;
+  for(let k=0;k<4;k++){const y=sy+k*rh;s+=`<rect x="${x0-3}" y="${y+rh-4}" width="${x1-x0+6}" height="3" fill="#5b86bd"/>`;
+    for(let c=0;c<25;c++){const x=x0+c*cw+1.5,w=cw-3,h=rh-(sm?6:10),y1=y+(sm?2:6),f=c*4+(3-k)<Math.round(o*100);
+      s+=f?`<rect x="${x}" y="${y1}" width="${w}" height="${h-3}" fill="#1763c6"/><rect x="${x+w*.7}" y="${y1}" width="${w*.3}" height="${h-3}" fill="#0f4c9e"/><rect x="${x}" y="${y1+h-3}" width="${w}" height="3" fill="#7a5a3a"/>`:`<rect x="${x+.5}" y="${y1+.5}" width="${Math.max(1,w-1)}" height="${h-1}" fill="none" stroke="${edge}" stroke-dasharray="3 3"/>`}}
+  if(wide){const x=R+6,y=gy-104;s+=`<rect x="${x}" y="${y}" width="100" height="82" fill="#fff"/><rect x="${x}" y="${y+64}" width="100" height="18" fill="#c6d9ee"/><path d="M${x+104} ${y+22}h28q6 0 8 6l8 25v29h-44z" fill="#d9621e"/><path d="M${x+112} ${y+30}h18l7 21h-25z" fill="#bfe0ff"/><rect x="${x}" y="${y+82}" width="148" height="8" fill="#06101d"/>`+[20,44,128].map(d=>`<circle cx="${x+d}" cy="${gy-10}" r="10" fill="#06101d"/><circle cx="${x+d}" cy="${gy-10}" r="4" fill="#9dbbe0"/>`).join('')}
+  // 바닥: 권역 평균 위치
+  s+=`<rect x="0" y="${gy}" width="${W}" height="${st}" fill="#082f66"/><rect x="0" y="${gy}" width="${W}" height="2" fill="#5b86bd"/>`;
+  // 그래프
+  for(let v=0;v<=hi;v+=20000)s+=`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="#fff" opacity=".16"/><text x="${x0-7}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="#d7e7fb">${v?v/10000+'만':'0'}</text>`;
+  if(!sm)s+=`<text x="${X(.5)}" y="${H-5}" text-anchor="middle" font-size="13" fill="#d7e7fb">저온 임대율(그림을 좌우로 끌어 조절), 세로축은 원/평·월</text>`;
+  [0,.25,.5,.75,1].forEach(q=>s+=`<text x="${X(q)}" y="${cb+16}" text-anchor="${q===1?'end':q?'middle':'start'}" font-size="13" fill="#d7e7fb">${q*100}%</text>`);
+  s+=`<path d="M${X(0)} ${Y(0)}L${X(1)} ${Y(m.cold)}" stroke="${ICE}" stroke-width="3.5"/><path d="M${X(0)} ${Y(m.conv)}H${X(1)}" stroke="${ORG}" stroke-width="3.5"/>`;
+  const T=(x,y,a,q,c='#fff',z=15)=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${z}" font-weight="700" fill="${c}" stroke="#0b3f86" stroke-width="5" paint-order="stroke">${q}</text>`;
+  if(wide)s+=T(x1+12,Math.min(cb-4,Y(m.cold)+5+(Math.abs(Y(m.cold)-Y(m.conv))<18?-9:0)),'start','저온 유지',ICE)+T(x1+12,Math.min(cb,Y(m.conv)+5+(Math.abs(Y(m.cold)-Y(m.conv))<18?11:0)),'start','상온 전환',ORG);
+  else s+=T(X(.84),Y(m.cold*.84)-8,'end','저온 유지',ICE,14)+T(X(.01),Y(m.conv)-7,'start','상온 전환',ORG,14);
+  // 손익분기 기둥: 창고 지붕에서 그래프 교차점까지
+  const bx=X(cl(be)),ref=Math.abs(be-b0)>.0005;
+  if(ref)s+=`<path d="M${X(b0)} ${ty+6}V${cb}" stroke="${'#ffd2b5'}" stroke-width="2" stroke-dasharray="2 5"/><path d="M${X(b0)} ${ty+6}V${gy}" stroke="#a8440c" stroke-width="2" stroke-dasharray="2 5"/>`;
+  s+=`<path d="M${bx} ${ty+6}V${be>=0&&be<=1?Y(m.conv):cb}" stroke="#d1500f" stroke-width="5"/>`;
+  if(be>=0&&be<=1)s+=`<path d="M${bx} ${Y(m.conv)}V${cb}" stroke="${ORG}" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="${bx}" cy="${Y(m.conv)}" r="7" fill="#fff" stroke="#d1500f" stroke-width="4"/>`;
+  // 현재 임대율: 창고의 채워진 끝과 그래프를 잇는 선
+  const ox=X(o),ya=Y(m.cold*o),yb=Y(m.conv),d=Math.abs(m.conv-m.cold*o);
+  s+=`<path d="M${ox} ${gy}V${cb}" stroke="#fff" stroke-width="1.5"/><path d="M${ox} ${ya}V${yb}" stroke="${conv?ORG:ICE}" stroke-width="9" opacity=".9"/><circle cx="${ox}" cy="${ya}" r="5" fill="${ICE}" stroke="#0b3f86" stroke-width="2"/><circle cx="${ox}" cy="${yb}" r="5" fill="${ORG}" stroke="#0b3f86" stroke-width="2"/>`;
+  REG.forEach(([n,v],i)=>{const q=1-v/100,x=X(q),sw=q<be,c=sw?ORG:'#cfe5ff',yy=gy+(i%2?st-6:sm?21:25);s+=(sw?`<path d="M${x-6} ${yy}l6 -10l6 10z" fill="${c}"/>`:`<circle cx="${x}" cy="${yy-5}" r="4" fill="${c}"/>`)+`<text x="${x+9}" y="${yy}" font-size="13" font-weight="700" fill="${c}">${n.slice(0,-1)}</text>`});
+  s+=`<circle cx="${ox}" cy="${gy+2}" r="10" fill="#fff" stroke="#1763c6" stroke-width="4"/>`;
+  if(d>=1&&Math.abs(ya-yb)>16){const rt=ox<(x0+x1)/2?(Math.abs(bx-ox)<100&&bx>ox?-1:1):1,fit=rt>0?ox+100<W:ox-100>x0;s+=T(ox+(fit?rt:-rt)*12,(ya+yb)/2+5,(fit?rt:-rt)>0?'start':'end',won(d)+'원 차이')}
+  const lab='손익분기 '+(be>1?'100% 초과':be<0?'없음':pc(be)),ex=ref&&be>=0&&be<=1?` (${be>b0?'+':'−'}${Math.abs((be-b0)*100).toFixed(1)}%p)`:'',fw=ex?212:be>1?172:136,fx=Math.min(Math.max(bx-2.5,L),R-fw);
+  s+=`<rect x="${fx}" y="${ty+6}" width="${fw}" height="${sm?21:27}" fill="#b5410a"/><text x="${fx+fw/2}" y="${ty+(sm?22:25)}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${lab}${ex}</text>`;
+  el.innerHTML=s;
+};
+const occNow=()=>+$('occ').value;
+const setOcc=v=>{$('occ').value=Math.round(v);all()};
+{let down=false;const mv=e=>{if(!down||!geo)return;const x=e.clientX-$('scene').getBoundingClientRect().left;setOcc(Math.min(100,Math.max(0,(x-geo[0])/(geo[1]-geo[0])*100)))};
+$('scene').addEventListener('pointerdown',e=>{down=true;try{$('scene').setPointerCapture(e.pointerId)}catch{}mv(e)});$('scene').addEventListener('pointermove',mv);for(const k of['pointerup','pointercancel'])$('scene').addEventListener(k,()=>down=false)}
+$('rq').innerHTML=REG.map(([n,v])=>`<button data-v="${100-v}">${n}</button>`).join('');
+$('rq').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setOcc(+b.dataset.v)});
+// 그림은 목표값까지 짧게 움직여 어느 쪽으로 바뀌는지 보이게 한다
+let raf=0;const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const move=()=>{cancelAnimationFrame(raf);const from={...V},to={...S,occ:occNow()};if(calm.matches||document.hidden){V=to;scene();return}
+  const t0=performance.now(),step=t=>{const p=Math.min(1,Math.max(0,(t-t0)/280)),e=1-(1-p)**3;for(const k in to)V[k]=from[k]+(to[k]-from[k])*e;if(p===1)V=to;scene();if(p<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
+const verdict=()=>{
+  const m=model(S),o=occNow()/100,d=m.conv-m.cold*o,conv=d>0;
+  $('occv').textContent=occNow()+'%';
+  $('verdict').textContent=Math.abs(d)<1?'어느 쪽이든 같음':conv?'상온 전환 검토':'저온 유지';
+  $('why').innerHTML=`${conv?'상온으로 바꾸면':'저온을 유지하면'} 평당 월 ${won(Math.abs(d))}원을 더 법니다. ${won(S.ar)}평이면 월 ${(Math.abs(d)*S.ar/1e8).toFixed(2)}억 원입니다. <span>공사 기간의 손실은 빠져 있습니다.</span>`;
+  document.querySelectorAll('#rq button').forEach(b=>b.setAttribute('aria-pressed',Math.round(b.dataset.v)===occNow()));
+};
+
+// 권역
+$('free').innerHTML=[0,1,2,3,4,5,6].map(n=>`<button data-n="${n}">${n}개월</button>`).join('');
+$('free').addEventListener('click',e=>{const b=e.target.closest('button');if(b){regFree=+b.dataset.n;regions()}});
+const regions=()=>{
+  document.querySelectorAll('#free button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===regFree));
+  const {be,conv}=model({...BASE,cf:regFree});
+  $('rows').innerHTML=REG.map(([n,v])=>{const o=1-v/100,flip=12*(1-conv/(BASE.cr*o)),sw=o<be;
+    return `<div class="reg"><h3>${n}</h3><div class="track" role="img" aria-label="저온 임대율 ${pc(o)}, 손익분기 ${pc(be)}"><i style="width:${o*100}%"></i><b>${pc(o)}</b><u style="left:${Math.min(100,be*100)}%"></u></div><div><strong class="${sw?'sw':''}">${sw?'상온 전환 검토':'저온 유지'}</strong><span class="note">${flip>0?`${sw?'':'안전한계율 '+pc((o-be)/o)+', '}렌트프리 ${flip.toFixed(1)}개월에서 뒤집힘`:'렌트프리가 없어도 전환 검토'}</span></div></div>`}).join('')+`<div class="reg"><span></span><div style="position:relative;height:24px"><b class="sw" style="position:absolute;white-space:nowrap;left:${Math.min(80,be*100)}%;transform:translateX(${be>.8?0:-50}%)">손익분기 ${pc(be)}</b></div></div>`;
+};
+
+const results=()=>{
+  const m=model(S),o=occNow()/100,cx=(m.dry-m.cold*o)*1200/S.rr;
+  $('out').innerHTML=[[won(m.cold*o)+'원','저온 유지 월수입(평당)'],[won(m.conv)+'원','상온 전환 월수입(평당)'],[cx>0?`${won(cx/1e4)}만 원`:'없음','전환이 유리한 공사비 한도(평당)'],[o>0&&m.be<=o?pc((o-m.be)/o):'없음','안전한계율(저온 유지)']].map(a=>`<div><div class="fig">${a[0]}</div><span class="note">${a[1]}</span></div>`).join('');
+  $('tb').innerHTML=[0,.2,.4,.6,.8,1].map(q=>`<tr><td>${q*100}%</td><td>${won(m.cold*q)}</td><td>${won(m.conv)}</td><td>${(m.conv-m.cold*q>0?'전환 +':'유지 +')+won(Math.abs(m.conv-m.cold*q))}</td></tr>`).join('');
+  document.querySelectorAll('#pre button').forEach((b,i)=>{const n={...BASE,...PRE[i][1]};b.setAttribute('aria-pressed',F.every(([k])=>k==='ar'||S[k]===n[k]))});
+};
+$('sens').innerHTML=[['저온 렌트프리','0 → 3개월',{cf:3}],['전환 공사비','50만 → 100만 원',{cx:1e6}],['상온 공실률','12.3 → 20%',{dv:20}],['요구수익률','8 → 6%',{rr:6}]].map(([n,c,d])=>{const v=model({...BASE,...d}).be,g=(v-b0)*100,w=Math.abs(g)*4;return `<div class="s"><div><b>${n}</b> <span class="note">${c}</span></div><div class="dv"><i style="width:${w}%;left:${g>0?35:35-w}%"></i></div><div><b>${g>0?'+':'−'}${Math.abs(g).toFixed(1)}%p</b> <span class="note">${pc(v)}</span></div></div>`}).join('');
+
+// 창고 목록
+const QS=['동남권','남부권','서부권','서북권','기타'];
+{const big=ASSETS.filter(a=>a.c>=3300),g=QS.map(q=>{const v=big.filter(a=>a.q===q);return[q,v.length,v.reduce((t,a)=>t+a.c,0)]}),mx=Math.max(...g.map(x=>x[2]));
+$('by').innerHTML=g.map(([q,n,c])=>`<div class="w"><b>${q}</b><i style="width:${c/mx*100}%"></i><span>${n}곳, ${(c/1e4).toFixed(1)}만㎡</span></div>`).join('')}
+$('fr').innerHTML='<option value="">전체</option>'+QS.map(q=>`<option>${q}</option>`).join('');
+const assets=()=>{
+  const min=$('fa').valueAsNumber||0,q=$('fr').value,o=$('fo').value,v=ASSETS.filter(a=>a.c>=min&&(!q||a.q===q)&&(o===''||a.o===+o));
+  $('cnt').textContent=`${v.length}곳, ${(v.reduce((t,a)=>t+a.c,0)/1e4).toFixed(1)}만㎡`;$('more').hidden=v.length<=shown;
+  $('ab').innerHTML=v.slice(0,shown).map(a=>`<tr><td><b>${esc(a.n)}</b>${a.o?' <span class="tag">투자·시행·시공사</span>':''}<br><span class="note">${esc(a.a)}${a.m>1?` (같은 지번 등록 ${a.m}건)`:''}</span></td><td data-l="권역">${a.q}</td><td data-l="냉동·냉장(㎡)">${won(a.c)}</td><td data-l="저온 비중">${Math.round(a.c/(a.c+a.g)*100)}%</td><td data-l="계산기"><button data-c="${a.c}" data-n="${esc(a.n)}" aria-label="${esc(a.n)} 면적으로 계산">이 면적으로</button></td></tr>`).join('')||'<tr><td colspan="5">조건에 맞는 창고가 없습니다. 면적 기준을 낮춰보세요.</td></tr>';
+};
+for(const k of['fr','fo','fa'])$(k).addEventListener('input',()=>{shown=15;assets()});
+$('more').addEventListener('click',()=>{shown+=30;assets()});
+$('ab').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setField('ar',Math.round(b.dataset.c/PY));$('pick').textContent='선택한 창고: '+b.dataset.n+'. 임대율은 실제 값이 아니라 가정입니다.';all();$('model').scrollIntoView()}});
+
+// 판정이 뒤집히는 값: 한 조건만 움직여 이분법으로 찾는다
+const f1=n=>(+n.toFixed(1)).toLocaleString('ko-KR');
+const FL=[['occ','저온 임대율',0,100,v=>f1(v)+'%','%p'],['cr','저온 임대료',1,200000,v=>won(v)+'원',0],['cf','저온 렌트프리',0,12,v=>f1(v)+'개월','개월'],['dr','상온 임대료',1,200000,v=>won(v)+'원',0],['dv','상온 공실률',0,100,v=>f1(v)+'%','%p'],['cx','전환 공사비',0,2e7,v=>won(v/1e4)+'만 원',0],['rr','요구수익률',0,100,v=>f1(v)+'%','%p']];
+const gap=x=>{const m=model(x);return m.conv-m.cold*x.occ/100};
+const flips=()=>{const z={...S,occ:occNow()},g0=gap(z);$('fnow').textContent=`지금 판정은 ${g0>0?'상온 전환 검토':'저온 유지'}입니다.`;
+  $('flip').innerHTML=FL.map(([k,n,a,b,fm,u])=>{const g=v=>gap({...z,[k]:v});let t=null;for(const e of[a,b])if(t===null&&(g(e)>0)!==(g0>0)){let p=z[k],q=e;for(let i=0;i<60;i++){const c=(p+q)/2;(g(c)>0)===(g0>0)?p=c:q=c}t=q}
+    const d=t===null?'':u?(t>z[k]?'+':'−')+f1(Math.abs(t-z[k]))+u:z[k]?(t>z[k]?'+':'−')+f1(Math.abs(t/z[k]-1)*100)+'%':'';
+    return `<tr><td>${n}</td><td>${fm(z[k])}</td><td>${t===null?'없음':'<b>'+fm(t)+'</b>'}</td><td>${d||'안 바뀜'}</td></tr>`}).join('')};
+
+// 부분 전환(관련원가). x: 전환 비율, 저온 수요 o는 그대로
+const eok=v=>(v<0?'−':'')+(Math.abs(v)/1e8).toFixed(2)+'억 원';
+const part=()=>{
+  const m=model(S),o=occNow()/100,x=+$('px').value/100,A=S.ar,Fx=+$('pf').value*1e8,cap=S.cx*S.rr/1200,fc=q=>q>0&&q<1?Fx*S.rr/1200:0;
+  const lost=q=>Math.max(0,q-(1-o))*m.cold,net=q=>A*(q*m.conv-lost(q))-fc(q),v=net(x),full=net(1),vac=1-o,nb=net(vac);
+  $('pxv').textContent=Math.round(x*100)+'%';$('pfv').textContent=(Fx/1e8)+'억 원';
+  $('pbig').textContent=x===0?'바꾸지 않음':`월 ${v>=0?'+':''}${eok(v)}`;
+  const lim=(nb+fc(vac)-Math.max(0,full))*1200/S.rr;
+  $('pwhy').textContent=`빈 면적 ${Math.round(vac*100)}%만 바꾸면 월 ${eok(nb)}, 전부 바꾸면 월 ${eok(full)}입니다. `+(vac>0&&vac<1&&lim>0?`구획 공사비가 ${won(lim/1e8)}억 원을 넘지 않으면 빈 면적만 바꾸는 쪽이 가장 낫습니다.`:'');
+  const kept=Math.min(o,1-x),emp=1-x-kept;
+  $('strip').innerHTML=[[kept,'var(--cold)'],[emp,'var(--line)'],[x,'var(--dry)']].map(([w,c])=>w>.001?`<i style="width:${w*100}%;background:${c}"></i>`:'').join('');
+  $('key').innerHTML=[['저온 임대 중',kept,'var(--cold)'],['빈 저온',emp,'var(--line)'],['상온 전환',x,'var(--dry)']].map(([n,w,c])=>`<span style="--c:${c}">${n} ${Math.round(w*100)}%</span>`).join('');
+  $('rel').innerHTML=[['늘어나는 상온 임대수입',A*x*m.dry],['포기하는 저온 임대수입(기회원가)',-A*lost(x)],['전환 공사비의 자본비용',-A*x*cap],['구획 공사비의 자본비용',-fc(x)],['증분이익',v]].map(([n,q])=>`<tr><td>${n}</td><td>${eok(Math.abs(q)<1?0:q)}</td></tr>`).join('');
+  const el=$('pch'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  const P=[];for(let i=0;i<=100;i++)P.push(net(i/100));P.push(net(vac));const hi=Math.max(...P,1e6)*1.25,lo=Math.min(...P,0)*1.15,X=q=>8+(W-16)*q,Y=q=>16+(H-44)*(1-(q-lo)/(hi-lo));
+  const pts=[...Array(101).keys()].map(i=>i/100).concat(vac).sort((a,b)=>a-b).filter(q=>q>0&&q<1);
+  let t=`<path d="M8 ${Y(0)}H${W-8}" stroke="var(--mute)"/><path d="M${pts.map(q=>X(q)+' '+Y(net(q))).join('L')}" fill="none" stroke="var(--ink)" stroke-width="3"/>`;
+  const L=(q,n,a,dy=-11)=>`<circle cx="${X(q)}" cy="${Y(net(q))}" r="5" fill="var(--ink)"/><text x="${X(q)+(a==='end'?-2:a==='start'?2:0)}" y="${Y(net(q))+dy}" text-anchor="${a}" font-size="14" font-weight="700" fill="var(--ink)">${n}</text>`;
+  if(vac>0&&vac<1)t+=L(vac,'빈 면적만',vac>.7?'end':vac<.3?'start':'middle');if(vac<.85)t+=L(1,'전부','end',26);
+  t+=`<circle cx="${X(x)}" cy="${Y(v)}" r="8" fill="var(--dry)" stroke="var(--bg)" stroke-width="3"/>`+[0,50,100].map(q=>`<text x="${X(q/100)}" y="${H-6}" text-anchor="${q?q===100?'end':'middle':'start'}" font-size="13" fill="var(--mute)">${q===50?'전환 비율 50%':q+'%'}</text>`).join('');
+  el.innerHTML=t};
+for(const k of['px','pf'])$(k).addEventListener('input',part);
+$('pbest').addEventListener('click',()=>{$('px').value=100-occNow();part()});
+
+// 연기옵션(1기간 의사결정나무), 평당 가치
+const wait=()=>{
+  const m=model(S),o=occNow()/100,D=+$('wd').value/100,p=+$('wp').value/100,R=S.rr/100,K=q=>m.cold*q*12/R,C=m.dry*12/R-S.cx,u=Math.min(1,o+D),d=Math.max(0,o-D),y=m.cold*o*12;
+  const keep=(y+p*K(u)+(1-p)*K(d))/(1+R),wt=(y+p*Math.max(K(u),C)+(1-p)*Math.max(K(d),C))/(1+R),opt=wt-Math.max(C,keep),now=C>=wt;
+  $('wdv').textContent=`±${Math.round(D*100)}%p`;$('wpv').textContent=Math.round(p*100)+'%';
+  const man=v=>won(v/1e4)+'만 원';
+  $('wbig').textContent=now?'지금 전환이 낫다':opt<1?'저온으로 유지한다':'1년 기다렸다가 정한다';
+  const sp=Math.max(K(u),C)-Math.max(K(d),C),ps=sp>0?((1+R)*C-y-Math.max(K(d),C))/sp:null;
+  $('wwhy').textContent=(opt>=1?`연기옵션의 값은 평당 ${man(opt)}, ${won(S.ar)}평이면 ${won(opt*S.ar/1e8)}억 원입니다. `:now?`기다리면 평당 ${man(C-wt)}을 손해 봅니다. `:'어느 상황에서도 전환할 일이 없어 옵션의 값이 0입니다. ')+(ps!==null&&ps>0&&ps<1?`임대율이 오를 확률이 ${(ps*100).toFixed(0)}%를 넘으면 기다리는 편이 낫습니다.`:'');
+  const V3=[['지금 전환',C,now],['1년 뒤 결정',wt,!now&&opt>=1],['끝까지 저온 유지',keep,!now&&opt<1]],mx=Math.max(...V3.map(a=>a[1]),1);
+  $('vals').innerHTML=V3.map(([n,v,on])=>`<div class="val${on?' on':''}"><div><b>${n}${on?' (가장 큼)':''}</b><span>평당 ${man(v)}</span></div><i style="width:${Math.max(0,v/mx*100)}%"></i></div>`).join('');
+  $('tree').innerHTML=[['오르면',u,p],['내리면',d,1-p]].map(([n,q,w])=>`<div><span class="note">1년 뒤 ${n} (확률 ${Math.round(w*100)}%)</span><b>임대율 ${Math.round(q*100)}% → ${K(q)>=C?'저온 유지':'상온 전환'}</b></div>`).join('')};
+for(const k of['wd','wp'])$(k).addEventListener('input',wait);
+
+// 티저: 기본 가정으로 고정
+{const a=28309.99/PY,cost=948e8,m=model(BASE),row=(n,inc,c)=>`<tr><td>${n}</td><td>${(inc/1e8).toFixed(1)}억 원</td><td>${pc(inc/c)}</td></tr>`,full=a*m.cold*12;
+$('scn').innerHTML=row('저온 만실',full,cost)+row('저온, 서부권 평균 임대율(57.8%)',full*.578,cost)+row('상온 전환, 수도권 평균 임대율(87.7%)',a*m.dry*12,cost+a*BASE.cx);
+$('ibe').textContent=pc(cost*.05/full)}
+$('fsr').innerHTML=[
+['우발부채','부동산 보증 3,222억 원|2026년 6월 말. 반년 새 695억 원 감소','보증이 줄었지만 상환이 아니라 채무를 직접 떠안은 결과입니다. 주석에 있던 위험이 재무상태표로 옮겨왔습니다.','우발부채·약정사항 주석. 금융보증부채(1109호)나 충당부채(1037호)를 언제 얼마나 인식했는지'],
+['차입금','1,792억 → 6,434억 원|2023년 말 → 2026년 6월 말','2년 반 만에 3.6배입니다. 94.1%가 1년 안에 만기라 차환 위험이 큽니다.','차입금 주석의 만기, 금리, 담보. 유동성 위험 주석의 만기분석표'],
+['투자부동산','205억 → 4,384억 원|2023년 말 → 2026년 6월 말. 99.0%가 담보','팔리지 않은 물류센터가 여기에 쌓였습니다. 손상차손을 인식한 것으로 보아 원가모형을 쓰는 것으로 추정합니다.','측정 모형, 공시된 공정가치와 장부금액의 차이, 건물별 내역에서 394-60'],
+['손상차손','누적 263.9억 원|2024년 이후','현금은 나가지 않지만 자본을 줄입니다. 공실과 할인율 가정에 따라 더 커질 수 있습니다.','회수가능액 계산에 쓴 임대율, 임대료, 할인율. 이 사이트의 가정과 비교'],
+['물류 부문','매출 301억, 영업손실 70억, 순손실 548억 원|2025년','영업손실과 순손실의 차이가 478억 원입니다. 손실이 창고 운영보다 이자와 손상에서 난 것으로 추정합니다.','영업부문 주석. 금융비용과 손상차손의 실제 배분'],
+['운영 자회사','자본총계 −415억 원|웨스트사이드로지스틱스, 2026년 6월 말','완전자본잠식입니다. 모회사가 빌려준 491억 원의 회수 가능성이 문제입니다. 연결에서는 상계되어 잘 보이지 않습니다.','별도재무제표의 대여금 손실충당금, 특수관계자 주석']
+].map(([a,b,c,d])=>{const[x,y]=b.split('|');return `<tr><td><b>${a}</b></td><td>${x}<span class="note">${y}</span></td><td>${c}</td><td>${d}</td></tr>`}).join('');
+const shock=()=>{const q=+$('sh').value/100,E=3256,L=E*3.259,l=4384*q;$('shv').textContent=Math.round(q*100)+'%';
+$('shk').innerHTML=[[won(l)+'억 원','추가 손실'],[won(E-l)+'억 원',`자본(지금 ${won(E)}억 원)`],[(L/(E-l)*100).toFixed(0)+'%','부채비율(지금 326%)']].map(a=>`<div><div class="fig">${a[0]}</div><span class="note">${a[1]}</span></div>`).join('')};
+$('sh').addEventListener('input',shock);shock();
+
+const all=()=>{move();verdict();results();flips();part();wait()};
+$('occ').addEventListener('input',all);for(const k of['ar','ar-r'])$(k).addEventListener('input',()=>$('pick').textContent='');
+assets();regions();all();
+const roView=new ResizeObserver(()=>{scene()});roView.observe($('scene'));const roPart=new ResizeObserver(part);roPart.observe($('pch'));
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
